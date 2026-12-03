@@ -36,12 +36,12 @@ interface Events {
   failed: (reason:unknown)=>void
 }
 
-export async function createGarden(canvas:HTMLCanvasElement, events:Events, signal:AbortSignal) {
+export async function createGarden(canvas:HTMLCanvasElement, initialPalette:PaletteName, events:Events, signal:AbortSignal) {
   const media=matchMedia('(prefers-reduced-motion: reduce)')
   const compact=matchMedia('(max-width: 700px), (pointer: coarse)')
   const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,premultipliedAlpha:false,powerPreference:'high-performance'})
   const scene=new THREE.Scene()
-  const materials=makeMaterials(renderer)
+  const materials=makeMaterials(renderer,initialPalette)
   renderer.outputColorSpace=THREE.SRGBColorSpace
   renderer.toneMapping=THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure=.97
@@ -56,11 +56,11 @@ export async function createGarden(canvas:HTMLCanvasElement, events:Events, sign
   key.shadow.bias=-.00022; key.shadow.normalBias=.007
   key.shadow.radius=3.8; key.shadow.intensity=.59
   const fill=new THREE.DirectionalLight('#d3d7f4',LIGHTS.fill); fill.position.set(3.8,1.4,3.1)
-  const rim=new THREE.DirectionalLight(RIMS.rose,LIGHTS.rim);rim.position.set(2.8,3.4,-4.9)
+  const rim=new THREE.DirectionalLight(RIMS[initialPalette],LIGHTS.rim);rim.position.set(2.8,3.4,-4.9)
   const bounce=new THREE.DirectionalLight('#eed8bf',LIGHTS.bounce);bounce.position.set(-3,-2.8,-2.6)
   const hemisphere=new THREE.HemisphereLight('#fbe5ec','#c0acbd',LIGHTS.sky)
   scene.add(key,fill,rim,bounce,hemisphere)
-  const rimGoal=new THREE.Color(RIMS.rose)
+  const rimGoal=rim.color.clone()
   const bouquet=new THREE.Group(); scene.add(bouquet)
   const root=v(.22,-2.66,-.1)
   const branches=[...FLOWERS,...BUDS].map((item,index)=>{

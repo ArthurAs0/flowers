@@ -10,13 +10,13 @@ const motion=matchMedia('(prefers-reduced-motion: reduce)')
 const lifetime=new AbortController()
 const listen={signal:lifetime.signal}
 let garden: Awaited<ReturnType<typeof createGarden>> | undefined
-let palette:PaletteName='rose'
+let palette=studio.dataset.palette as PaletteName
 let replayQueued=false
 const cameraControls=[macro,$<HTMLButtonElement>('#reset'),play,range]
 for(const control of cameraControls)control.disabled=true
 if(motion.matches) {
-  poster.src=import.meta.env.BASE_URL+'posters/rose.webp'
-  poster.alt='An open bouquet of three rose-colored lilies'
+  poster.src=import.meta.env.BASE_URL+'posters/'+palette+'.webp'
+  poster.alt='Three night lilies in the '+palette+' palette'
 }
 
 function setPalette(name:PaletteName) {
@@ -54,7 +54,8 @@ async function start() {
   try {
     const {createGarden}=await import('./garden')
     if(lifetime.signal.aborted)return
-    garden=await createGarden(canvas,{
+    const startingPalette=palette
+    garden=await createGarden(canvas,startingPalette,{
       ready:()=>{
         studio.classList.add('ready');status.textContent=''
         for(const control of cameraControls)control.disabled=false
@@ -77,7 +78,7 @@ async function start() {
         }
       }
     },lifetime.signal)
-    if(palette!=='rose')garden.palette(palette)
+    if(palette!==startingPalette)garden.palette(palette)
     if(replayQueued)garden.restart()
   } catch(error) {fallback(error)}
 }

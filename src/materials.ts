@@ -114,7 +114,7 @@ const petalBacklight = /* glsl */ `
     * rimFibers * (0.014 + 0.25 * grazing);
 `;
 
-export function makeMaterials(renderer: THREE.WebGLRenderer) {
+export function makeMaterials(renderer: THREE.WebGLRenderer, initialPalette: PaletteName) {
   const manager = new THREE.LoadingManager();
   const ready = new Promise<void>((resolve, reject) => {
     manager.onLoad = resolve;
@@ -139,7 +139,7 @@ export function makeMaterials(renderer: THREE.WebGLRenderer) {
   const values = {} as Record<Channel, THREE.Color>;
   const targets = {} as Record<Channel, THREE.Color>;
   for (const key of channels) {
-    values[key] = new THREE.Color(PALETTES.rose[key]);
+    values[key] = new THREE.Color(PALETTES[initialPalette][key]);
     targets[key] = values[key].clone();
   }
 
