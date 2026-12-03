@@ -26,8 +26,8 @@ const BUDS = [
   {at:v(.17,1.98,-.65),axis:v(.27,.96,.06)},
   {at:v(1.89,-1.01,-.53),axis:v(.58,.79,.21)}
 ]
-const RIMS = {rose:'#ffb5cd',amber:'#ffd49b',violet:'#d6bdff'}
-const LIGHTS = { key:2.85, fill:.76, rim:2.60, sky:.84, bounce:.71 }
+const RIMS = {rose:'#ffceda',amber:'#ffe0b2',violet:'#dcd1f5'}
+const LIGHTS = { key:2.64, fill:.90, rim:2.08, sky:.87, bounce:.66 }
 
 interface Events {
   progress: (value:number,paused:boolean)=>void
@@ -49,16 +49,16 @@ export async function createGarden(canvas:HTMLCanvasElement, initialPalette:Pale
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=THREE.PCFShadowMap
   renderer.shadowMap.autoUpdate=false
-  const key=new THREE.DirectionalLight('#ffe8dc',LIGHTS.key)
-  key.position.set(-4.8,5.2,3.7); key.castShadow=true
+  const key=new THREE.DirectionalLight('#ffecdF',LIGHTS.key)
+  key.position.set(-5.5,4.2,3.05); key.castShadow=true
   Object.assign(key.shadow.camera,{left:-3.55,right:3.55,top:3.55,bottom:-3.55,near:2.5,far:13.5})
   key.shadow.camera.updateProjectionMatrix()
   key.shadow.bias=-.00022; key.shadow.normalBias=.007
-  key.shadow.radius=3.8; key.shadow.intensity=.59
-  const fill=new THREE.DirectionalLight('#d3d7f4',LIGHTS.fill); fill.position.set(3.8,1.4,3.1)
-  const rim=new THREE.DirectionalLight(RIMS[initialPalette],LIGHTS.rim);rim.position.set(2.8,3.4,-4.9)
-  const bounce=new THREE.DirectionalLight('#eed8bf',LIGHTS.bounce);bounce.position.set(-3,-2.8,-2.6)
-  const hemisphere=new THREE.HemisphereLight('#fbe5ec','#c0acbd',LIGHTS.sky)
+  key.shadow.radius=5.0; key.shadow.intensity=.61
+  const fill=new THREE.DirectionalLight('#d6dfed',LIGHTS.fill); fill.position.set(3.6,1.4,4.6)
+  const rim=new THREE.DirectionalLight(RIMS[initialPalette],LIGHTS.rim);rim.position.set(3.5,2.4,-4.8)
+  const bounce=new THREE.DirectionalLight('#edddc8',LIGHTS.bounce);bounce.position.set(-3,-2.8,-2.6)
+  const hemisphere=new THREE.HemisphereLight('#f5e9e6','#b7a8bb',LIGHTS.sky)
   scene.add(key,fill,rim,bounce,hemisphere)
   const rimGoal=rim.color.clone()
   const bouquet=new THREE.Group(); scene.add(bouquet)
@@ -130,8 +130,8 @@ export async function createGarden(canvas:HTMLCanvasElement, initialPalette:Pale
   const supportsHDR=renderer.extensions.has('EXT_color_buffer_float')
   function setQuality() {
     low=compact.matches||qualityLocked
-    dpr=Math.min(devicePixelRatio||1, low?1.15:1.7)
-    if(qualityLocked) dpr=Math.min(dpr,.85)
+    dpr=Math.min(devicePixelRatio||1, low?1.85:1.7, Math.sqrt(1800000/(w*h)))
+    if(qualityLocked) dpr=Math.min(dpr,1)
     renderer.setPixelRatio(dpr)
     renderer.setSize(w,h,false)
     const resolution=low?768:1536

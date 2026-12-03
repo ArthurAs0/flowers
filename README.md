@@ -54,7 +54,7 @@ Reduced motion starts with the flowers open. The camera responds directly to del
 
 The GPU blends baked petal positions and normals through eight deformation intervals. The UVs and surface thickness follow the moving mesh. The desktop profile adds a quarter-resolution highlight blur. Compact viewports use fewer particles and a smaller shadow map. Sustained slow frames reduce drawing resolution while retaining the full petal meshes and tissue maps. Inactive tabs suspend animation work.
 
-## Browser verification
+## Browser verification before the postcard redesign
 
 Production output was tested on Windows with Playwright and hardware-accelerated ANGLE/D3D11 on Intel UHD Graphics. The measurements below are animation-frame callback cadence over 6.0–6.2 seconds of active replay after warmup. Headless compositor timing and hardware affect these results.
 
@@ -73,4 +73,16 @@ Browser checks covered the closed, half-open, open, and settled poses, six orbit
 
 ## Assets and licenses
 
-Flower geometry, pigment maps, pollen, particles, interface marks, and fallback renders were generated for this project. Three.js uses the MIT license. Cormorant Garamond and DM Sans are bundled locally through Fontsource under the SIL Open Font License. The distributed notices are in [public/licenses](public/licenses/).
+Flower geometry, pigment maps, pollen, particles, interface marks, and fallback renders were generated for this project. Three.js uses the MIT license. Noto Serif Armenian, Noto Sans Armenian, and DM Sans are bundled locally through Fontsource under the SIL Open Font License. The distributed notices are in [public/licenses](public/licenses/).
+
+## Floral postcard redesign
+
+The Armenian heading has two desktop lines and wraps naturally on phones. The native radio group beneath the bouquet offers Մանուշակագույն, Վարդագույն, and Սաթագույն. Each selection changes the petals, rim accent, and faint background glow.
+
+The viewer uses a 21-degree vertical field of view in portrait and 29 degrees in landscape. The camera distance adjusts to fit the full bouquet and remains synchronized with the canvas after resizing. Mobile drawing resolution is capped at 1.85 device pixels per CSS pixel and 1.8 million pixels, with an adaptive reduction under sustained load.
+
+The original mobile rendering used the correct canvas aspect ratio and contained its square poster without stretching. The mismatch came from separate live and square-poster framing, while the 1.15 DPR mobile profile softened the fine detail. The updated posters are rendered directly from the existing bouquet at the same camera and lighting as the viewer. Landscape assets use 8:7 proportions; portrait assets use 4:5 proportions. CSS contains each poster without changing its intrinsic proportions.
+
+On touchscreens, vertical swipes scroll the page, horizontal drags orbit, and two-finger pinches zoom. Keyboard instructions remain associated with the canvas. Reduced motion removes the initial fade, automatic bloom, sway, drifting particles, and camera easing. A forced WebGL failure shows the selected poster with the label Ստատիկ տեսք.
+
+The production build and browser checks cover 360, 390, and 430 pixel portrait widths, 844 × 390 landscape, and 1440 × 900 desktop. All three palettes are checked in 3D and forced static fallback. Chrome uses Pixel 7 touch emulation on Windows. WebKit uses iPhone 13 viewport and touch emulation on Windows. Physical iOS Safari and Android devices are unavailable in this environment. Screenshots in opening-view.png and portrait.png show the redesigned page; the other screenshot files document earlier geometry inspections.

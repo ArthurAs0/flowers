@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="hy">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -30,40 +30,46 @@
   <main class="studio" data-palette="violet">
     <header class="mast">
       <svg class="botanical-mark" aria-hidden="true"><use href="#flower"/></svg>
-      <div class="camera-tools" role="group" aria-label="Camera view">
-        <button id="macro" type="button" aria-pressed="false" title="Inspect the largest lily"><svg><use href="#macro-icon"/></svg><span>Close-up</span></button>
-        <button id="reset" type="button" aria-label="Reset view" title="Reset view"><svg><use href="#reset-icon"/></svg></button>
+      <div class="camera-tools" role="group" aria-label="Դիտման կարգավորումներ">
+        <button id="macro" type="button" aria-pressed="false" title="Դիտել ամենամեծ շուշանը մոտիկից"><svg><use href="#macro-icon"/></svg><span>Մոտիկից</span></button>
+        <button id="reset" type="button" aria-label="Սկզբնական տեսք" title="Սկզբնական տեսք"><svg><use href="#reset-icon"/></svg></button>
       </div>
     </header>
     <div class="exhibit">
       <article class="caption">
-        <h1>Ծաղիկներ՝ հիանալու համար։ 🌸</h1>
-        <button class="replay" id="replay" type="button"><svg><use href="#again-icon"/></svg>Bloom again</button>
-        <div class="palettes" role="group" aria-label="Flower palette">
-          <span class="label">Palette</span>
-          <div class="swatches">
-            <button type="button" data-color="violet" aria-pressed="true"><i></i>Violet</button>
-            <button type="button" data-color="rose" aria-pressed="false"><i></i>Rose</button>
-            <button type="button" data-color="amber" aria-pressed="false"><i></i>Amber</button>
+        <h1><span>Ծաղիկներ՝</span> <span>հիանալու համար։</span></h1>
+        <div class="playback">
+          <button class="replay" id="replay" type="button"><svg aria-hidden="true"><use href="#again-icon"/></svg>Կրկին ծաղկել</button>
+          <div class="timeline">
+            <button type="button" id="play" aria-label="Դադարեցնել" title="Դադարեցնել"><svg aria-hidden="true"><use href="#pause-icon"/></svg></button>
+            <input type="range" min="0" max="1000" value="0" id="phase" aria-label="Ծաղկման ընթացք">
+            <output for="phase" id="percent">0%</output>
           </div>
         </div>
       </article>
-      <figure class="stage" aria-label="Night lily bouquet">
-        <img id="poster" alt="Night lilies poised to open" src="./posters/closed.webp">
-        <canvas id="garden" tabindex="0" aria-label="Interactive three-dimensional lily bouquet" aria-describedby="keys"></canvas>
-        <span class="sr-only" id="keys">Drag or use the arrow keys to orbit. Pinch, scroll or use plus and minus to zoom. Double-click a detail to focus. C toggles the hero close-up. Home resets the view. Space pauses or resumes the bloom.</span>
-        <figcaption id="status" aria-live="polite"></figcaption>
+      <figure class="specimen" aria-label="Շուշանների փունջ">
+        <div class="stage">
+          <picture>
+            <source id="portrait-poster" media="(max-width: 760px) and (orientation: portrait)" srcset="./posters/portrait-closed.webp">
+            <img id="poster" alt="Շուշանների փունջ" src="./posters/closed.webp">
+          </picture>
+          <canvas id="garden" tabindex="0" aria-label="Շուշանների եռաչափ փունջ" aria-describedby="keys"></canvas>
+        </div>
+        <span class="sr-only" id="keys">Սլաքներով պտտեք փունջը, իսկ գումարման և հանման ստեղներով փոխեք խոշորացումը։ C ստեղնով մոտեցեք ծաղկին, Home ստեղնով վերադարձեք սկզբնական տեսքին։ Բացատով դադարեցրեք կամ շարունակեք ծաղկումը։ Մկնիկի անիվով կամ երկու մատով կարող եք փոխել խոշորացումը։ Կրկնակի սեղմեք որևէ դետալի՝ այն մոտիկից դիտելու համար։</span>
+        <figcaption class="viewer-note">
+          <span class="orbit-hint"><svg aria-hidden="true"><use href="#orbit-icon"/></svg>Քաշիր՝ պտտելու համար</span>
+          <span id="status" aria-live="polite"></span>
+        </figcaption>
       </figure>
+      <fieldset class="palettes">
+        <legend>Գունապնակ</legend>
+        <div class="swatches">
+          <label><input type="radio" name="palette" value="violet" checked><span><i></i>Մանուշակագույն</span></label>
+          <label><input type="radio" name="palette" value="rose"><span><i></i>Վարդագույն</span></label>
+          <label><input type="radio" name="palette" value="amber"><span><i></i>Սաթագույն</span></label>
+        </div>
+      </fieldset>
     </div>
-    <footer class="foot">
-      <div class="gestures"><span><svg><use href="#orbit-icon"/></svg>Drag to orbit</span><span><svg><use href="#mouse-icon"/></svg><span class="zoom-hint">Scroll to zoom</span></span></div>
-      <div class="timeline">
-        <button type="button" id="play" aria-label="Pause bloom" title="Pause bloom"><svg><use href="#pause-icon"/></svg></button>
-        <label for="phase">Bloom</label>
-        <input type="range" min="0" max="1000" value="0" id="phase" aria-label="Bloom progress">
-        <output for="phase" id="percent">0%</output>
-      </div>
-    </footer>
   </main>
   <script type="module" src="./src/main.ts"></script>
 </body>

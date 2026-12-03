@@ -19,7 +19,8 @@ export function makeCamera(
   let yaw = .015, pitch = .035, zoom = 1
   let goalYaw = yaw, goalPitch = pitch, goalZoom = 1, fullDistance = 10.5
   let width = 1, height = 1
-  const pointers = new Map<number, {x: number,y: number}>()
+  let lens = FOV
+  const pointers = new Map<number, {x:number,y:number, startX:number,startY:number,orbit:boolean}>()
   const setMacro = (active: boolean) => { macro = active; onMacro(active) }
   function rotate(dx: number, dy: number) {
     goalYaw = yaw -= dx
@@ -47,15 +48,24 @@ export function makeCamera(
   }
   canvas.addEventListener('pointerdown', e => {
     if (e.button !== 0) return
-    canvas.focus({preventScroll: true})
-    canvas.setPointerCapture(e.pointerId)
-    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY})
+    if(e.pointerType!=='touch') {
+      canvas.focus({preventScroll: true})
+      canvas.setPointerCapture(e.pointerId)
+    }
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,orbit:e.pointerType!=='touch'})
     goalZoom = zoom; goalPitch = pitch; goalYaw = yaw
   }, {signal})
   canvas.addEventListener('pointermove', e => {
     const p = pointers.get(e.pointerId)
     if (!p) return
-    if (pointers.size === 1) rotate((e.clientX-p.x) * 5.8 / Math.min(width,height), (e.clientY-p.y) * 4.2 / height)
+    if (pointers.size === 1) {
+      if(!p.orbit) {
+        const dx=Math.abs(e.clientX-p.startX),dy=Math.abs(e.clientY-p.startY)
+        if(dx<6 || dy>dx)return
+        p.orbit=true
+      }
+      rotate((e.clientX-p.x) * 5.8 / Math.min(width,height), (e.clientY-p.y) * 4.2 / height)
+    }
     else if (pointers.size === 2) {
       const other = [...pointers.values()].find(q => q !== p)!
       const before = Math.hypot(p.x-other.x,p.y-other.y), after = Math.hypot(e.clientX-other.x,e.clientY-other.y)
@@ -93,8 +103,10 @@ export function makeCamera(
   function resize(w: number,h: number) {
     width=w; height=h; camera.aspect=w/h
     // Keep the original vertical arrangement with sufficient horizontal room on phones.
-    const verticalSpan=Math.max(5.72, 5.25 / camera.aspect)
-    fullDistance=verticalSpan/(2*Math.tan(THREE.MathUtils.degToRad(FOV/2)))+.48
+    const portrait=camera.aspect<1
+    lens=portrait?21:29
+    const verticalSpan=Math.max(5.72, (portrait?5.35:5.25)/camera.aspect)
+    fullDistance=verticalSpan/(2*Math.tan(THREE.MathUtils.degToRad(lens/2)))+.48
     update(0)
   }
   function update(dt: number) {
@@ -109,7 +121,7 @@ export function makeCamera(
     let distance=fullDistance/zoom
     if (distance<3.7) distance=Math.max(distance, clearance(target,axis))
     camera.position.copy(target).addScaledVector(axis,distance)
-    camera.fov=FOV-23*smooth(zoom,4.5,15)
+    camera.fov=THREE.MathUtils.lerp(lens,9,smooth(zoom,4.5,15))
     camera.lookAt(target)
     camera.updateProjectionMatrix()
     return moving

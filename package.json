@@ -11,6 +11,8 @@
   "dependencies": {
     "@fontsource/cormorant-garamond": "5.2.6",
     "@fontsource/dm-sans": "5.2.6",
+    "@fontsource/noto-sans-armenian": "5.3.0",
+    "@fontsource/noto-serif-armenian": "5.3.0",
     "three": "0.180.0"
   },
   "devDependencies": {

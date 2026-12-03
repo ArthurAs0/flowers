@@ -7,9 +7,9 @@ export type PaletteName = 'rose' | 'amber' | 'violet';
 
 // sRGB swatches. Colors are mixed and lit in Three's linear working color space.
 export const PALETTES = {
-  rose:   { core: '#560d31', body: '#ad2b51', blush: '#de7090', edge: '#f8b6c4', spot: '#501029' },
-  amber:  { core: '#71331c', body: '#ba6126', blush: '#df9549', edge: '#ffd38b', spot: '#683419' },
-  violet: { core: '#3c1a52', body: '#82419c', blush: '#ac73c1', edge: '#dcb7ec', spot: '#40184f' },
+  rose:   { core: '#52162e', body: '#ac3152', flush: '#c84b57', blush: '#df8297', edge: '#f3bcc3', spot: '#561d30' },
+  amber:  { core: '#65321f', body: '#b86232', flush: '#d57e32', blush: '#e6a960', edge: '#f6d597', spot: '#653620' },
+  violet: { core: '#402040', body: '#81438e', flush: '#a75288', blush: '#b08bc5', edge: '#d9bfe6', spot: '#43233f' },
 };
 
 // The linear tepal atlas packs mottling, papillae, height and bifurcating vein tracks (RGBA).
@@ -40,11 +40,13 @@ const tissueNormal = /* glsl */ `
 const transmittedLight = /* glsl */ `
   vec3 transmittedIrradiance(vec3 n) {
     vec3 lightThrough = vec3(0.0);
+    vec3 eye = normalize(vViewPosition);
     #if NUM_DIR_LIGHTS > 0
       #pragma unroll_loop_start
       for (int i = 0; i < NUM_DIR_LIGHTS; i++) {
-        lightThrough += directionalLights[i].color *
-          smoothstep(-0.10, 0.95, dot(-n, directionalLights[i].direction));
+        lightThrough += directionalLights[i].color
+          * smoothstep(0.02, 0.97, dot(-n, directionalLights[i].direction))
+          * mix(0.55, 1.0, smoothstep(-0.22, 0.92, dot(eye, -directionalLights[i].direction)));
       }
       #pragma unroll_loop_end
     #endif
@@ -69,9 +71,19 @@ const petalPigment = /* glsl */ `
   float flushing = smoothstep(0.17, 0.94, lengthwise + across * 0.11
     + fiber * 0.88 + feathering - 0.20 * vPigmentBias);
   vec3 pigment = mix(uCore, uBody, 0.24 + flushing * 0.76);
+  // Local deposits follow the atlas mottling and break the symmetry on either side
+  // of the midrib. The pale washes stay in the tissue under all lighting angles.
+  float deposit = fiber * 2.25 + sin(signedWidth * 5.4 + lengthwise * 7.2 + panel * 2.1) * 0.12;
+  float chroma = smoothstep(-0.26, 0.38, deposit + vPigmentBias * 0.52);
+  float bodyBand = smoothstep(0.11, 0.35, lengthwise)
+    * (1.0 - smoothstep(0.70, 1.0, lengthwise));
+  pigment = mix(pigment, uFlush, chroma * bodyBand * (0.16 + 0.26 * across));
   float rippledEdge = across + fiber * 0.38 + feathering * 0.52;
   float outerWash = smoothstep(0.50, 1.04, rippledEdge + 0.11 * lengthwise - vPigmentBias * 0.15);
   pigment = mix(pigment, uBlush, outerWash * 0.72 + smoothstep(0.77, 1.0, lengthwise) * 0.14);
+  float paleFlame = smoothstep(0.28, 0.88, across) * smoothstep(-0.03, 0.32, deposit)
+    * (0.48 - vPigmentBias * 0.45);
+  pigment = mix(pigment, uBlush, paleFlame * (0.16 + 0.20 * bodyBand));
   float margin = smoothstep(0.90, 1.04, rippledEdge) * (0.25 + 0.75 * lengthwise);
   pigment = mix(pigment, uEdge, margin * 0.43);
   // The nectary climbs the central seam, where the blade's pigment thins into ochre and cream.
@@ -104,14 +116,13 @@ const petalPigment = /* glsl */ `
 const petalBacklight = /* glsl */ `
   vec3 backlight = transmittedIrradiance(nonPerturbedNormal);
   float grazing = pow(1.0 - saturate(dot(normalize(vViewPosition), nonPerturbedNormal)), 1.7);
-  float thinTissue = (0.09 + 0.30 * outerWash + 0.46 * margin + 0.16 * lengthwise)
-    * (1.0 - nectar * 0.72) * (1.0 - 0.72 * raisedSpot);
-  reflectedLight.indirectDiffuse += backlight * mix(pigment, uBlush, 0.22) *
-    (0.10 + 0.055 * grazing) * thinTissue;
-  // Only the epidermis catches this last narrow scattering band at grazing incidence.
-  float rimFibers = litLip + fineRib * smoothstep(0.46, 0.97, across) * 0.70;
-  totalEmissiveRadiance += uEdge * min(vec3(1.6), backlight)
-    * rimFibers * (0.014 + 0.25 * grazing);
+  float thinTissue = (0.035 + 0.24 * outerWash + 0.42 * margin + 0.16 * lengthwise)
+    * (1.0 - nectar * 0.83) * (1.0 - 0.72 * raisedSpot) * (1.0 - 0.53 * keel);
+  reflectedLight.indirectDiffuse += backlight * mix(pigment, uBlush, 0.14)
+    * (0.085 + 0.065 * grazing) * thinTissue;
+  float rimFibers = litLip + fineRib * smoothstep(0.56, 0.97, across) * 0.52;
+  reflectedLight.indirectDiffuse += uEdge * backlight / (1.0 + backlight)
+    * rimFibers * (0.018 + 0.19 * grazing);
 `;
 
 export function makeMaterials(renderer: THREE.WebGLRenderer, initialPalette: PaletteName) {
@@ -134,7 +145,7 @@ export function makeMaterials(renderer: THREE.WebGLRenderer, initialPalette: Pal
   grainMap.wrapS = grainMap.wrapT = THREE.RepeatWrapping;
   grainMap.repeat.set(0.72, 0.58);
 
-  const channels = ['core', 'body', 'blush', 'edge', 'spot'] as const;
+  const channels = ['core', 'body', 'flush', 'blush', 'edge', 'spot'] as const;
   type Channel = typeof channels[number];
   const values = {} as Record<Channel, THREE.Color>;
   const targets = {} as Record<Channel, THREE.Color>;
@@ -146,7 +157,7 @@ export function makeMaterials(renderer: THREE.WebGLRenderer, initialPalette: Pal
   const petal = new THREE.MeshPhysicalMaterial({
     name: 'Tepal epidermis', map: tepalMap, roughness: 0.68,
     metalness: 0, ior: 1.38, specularIntensity: 0.57,
-    sheen: 0.17, sheenColor: '#e4bcc3', sheenRoughness: 0.81,
+    sheen: 0.15, sheenColor: '#ead8d2', sheenRoughness: 0.85,
   });
   petal.onBeforeCompile = (shader) => {
     for (const key of channels) {
@@ -167,13 +178,16 @@ export function makeMaterials(renderer: THREE.WebGLRenderer, initialPalette: Pal
           + (petalVariant - 1.0) * 0.085, -0.45, 0.45);`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <normalmap_pars_fragment>', `#include <normalmap_pars_fragment>
-        uniform vec3 uCore, uBody, uBlush, uEdge, uSpot;
+        uniform vec3 uCore, uBody, uFlush, uBlush, uEdge, uSpot;
         varying float vSurfaceSide;
         varying float vPetalVariant;
         varying float vPigmentBias;
         ${tissueNormal}
         ${transmittedLight}`)
       .replace('#include <map_fragment>', petalPigment)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        roughnessFactor = clamp(roughnessFactor + raisedSpot * 0.11 + fiber * 0.13
+          - keel * 0.06 - margin * 0.075 + underside * 0.024, 0.51, 0.84);`)
       .replace('#include <normal_fragment_maps>', `
         normal = raisedTissue(normal, tissueUV, tissue.b, 0.0032 - 0.0014 * underside);
       `)
@@ -230,23 +244,52 @@ export function makeMaterials(renderer: THREE.WebGLRenderer, initialPalette: Pal
     };
   }
   const filament = new THREE.MeshStandardMaterial({
-    name: 'Filament ivory', color: '#d7ce91', roughness: 0.53,
+    name: 'Filament ivory', roughness: 0.52,
   });
+  const rawUV = '#ifndef USE_UV\n#define USE_UV\n#endif\n';
+  filament.onBeforeCompile = (shader) => {
+    shader.vertexShader = rawUV + shader.vertexShader;
+    shader.fragmentShader = rawUV + shader.fragmentShader.replace('#include <color_fragment>', `
+      float heightOnStalk = vUv.y;
+      vec3 stalk = mix(vec3(0.22, 0.26, 0.087), vec3(0.73, 0.67, 0.42),
+        smoothstep(0.0, 0.58, heightOnStalk));
+      float stripe = vUv.x * 25.13274 + 0.25 * sin(6.28318 * heightOnStalk);
+      float fineRidge = cos(stripe) * (1.0 - smoothstep(0.7, 2.8, fwidth(stripe)));
+      // The last few millimeters take on the warm pigmentation of the anther.
+      diffuseColor.rgb = mix(stalk, vec3(0.48, 0.32, 0.11),
+        0.52 * smoothstep(0.87, 1.0, heightOnStalk)) * (1.0 + 0.032 * fineRidge);
+    `);
+  };
   const stigma = new THREE.MeshStandardMaterial({
-    name: 'Stigma', color: '#c1ad63', roughness: 0.55,
+    name: 'Stigma', color: '#bdb470', map: grainMap, roughness: 0.49,
   });
-  const pollen = new THREE.MeshStandardMaterial({
-    name: 'Pollen grains', map: grainMap, roughness: 0.92, metalness: 0,
-  });
-  pollen.onBeforeCompile = (shader) => {
+  stigma.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <normalmap_pars_fragment>', `#include <normalmap_pars_fragment>
         ${tissueNormal}`)
       .replace('#include <map_fragment>', `
+        vec3 papilla = texture2D(map, vMapUv).rgb;
+        diffuseColor.rgb *= 0.86 + 0.23 * papilla.g;`)
+      .replace('#include <normal_fragment_maps>', 'normal = raisedTissue(normal, vMapUv, papilla.b, 0.00035);');
+  };
+  const pollen = new THREE.MeshStandardMaterial({
+    name: 'Pollen grains', map: grainMap, roughness: 0.92, metalness: 0,
+  });
+  pollen.onBeforeCompile = (shader) => {
+    shader.vertexShader = rawUV + shader.vertexShader;
+    shader.fragmentShader = rawUV + shader.fragmentShader
+      .replace('#include <normalmap_pars_fragment>', `#include <normalmap_pars_fragment>
+        ${tissueNormal}`)
+      .replace('#include <map_fragment>', `
         vec3 grain = texture2D(map, vMapUv).rgb;
-        diffuseColor.rgb = mix(vec3(0.22, 0.071, 0.019), vec3(0.87, 0.43, 0.090), grain.r);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.98, 0.65, 0.20),
-          smoothstep(0.74, 0.98, grain.r) * 0.73);
+        float covering = smoothstep(0.42, 0.86, grain.r * 0.79 + grain.g * 0.21);
+        vec3 wall = mix(vec3(0.21, 0.060, 0.013), vec3(0.45, 0.17, 0.029), vUv.y);
+        vec3 grains = mix(vec3(0.59, 0.22, 0.028), vec3(0.93, 0.53, 0.12), covering);
+        // Each pollen sac splits lengthwise. Its dry ochre wall shows through the furrow.
+        float meridian = abs(fract(vUv.x + 0.25 + 0.022 * sin(vUv.y * 6.28318) + 0.5) - 0.5);
+        float split = (1.0 - smoothstep(0.012, 0.075, meridian))
+          * smoothstep(0.06, 0.24, vUv.y) * (1.0 - smoothstep(0.79, 0.98, vUv.y));
+        diffuseColor.rgb = mix(wall, grains, (0.34 + 0.66 * covering) * (1.0 - 0.88 * split));
       `)
       .replace('#include <normal_fragment_maps>', 'normal = raisedTissue(normal, vMapUv, grain.b, 0.0015);');
   };
